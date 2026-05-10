@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedHub HQ | Governance v28</title>
+    <style>
+        :root {
+            --sidebar: #1a252f; --primary: #3498db; --success: #2ecc71;
+            --warning: #f1c40f; --danger: #e74c3c; --light: #f4f7f6;
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--light); display: flex; }
+        .sidebar { width: 260px; background: var(--sidebar); color: white; height: 100vh; position: fixed; padding: 25px; box-sizing: border-box; z-index: 100;}
+        .sidebar h2 { color: var(--primary); margin-bottom: 30px; border-bottom: 1px solid #34495e; padding-bottom: 10px; }
+        .sidebar li { padding: 12px 15px; cursor: pointer; border-radius: 8px; margin-bottom: 8px; list-style: none; transition: 0.3s; }
+        .sidebar li:hover, .sidebar li.active { background: var(--primary); }
+        .main { margin-left: 260px; padding: 40px; width: calc(100% - 260px); box-sizing: border-box; }
+        .section { display: none; }
+        .section.active { display: block; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px;}
+        .btn { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.75rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 0.8rem; }
+        .score-pill { padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 0.7rem; color: white; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); }
+        .modal-content { background: white; margin: 2% auto; padding: 25px; width: 550px; border-radius: 12px; max-height: 90vh; overflow-y: auto; }
+        .f-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .f-row div { flex: 1; }
+        label { display: block; font-size: 0.8rem; font-weight: bold; margin-bottom: 4px; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        @media print { .sidebar, .btn, header, .no-print { display: none !important; } .main { margin-left: 0; width: 100%; } #reports { display: block !important; } }
+    </style>
+</head>
+<body>
+
+<nav class="sidebar">
+    <h2>MedHub HQ</h2>
+    <ul>
+        <li class="active" onclick="showTab('staff')">Staff Directory</li>
+        <li onclick="showTab('performance')">Weekly Scoring</li>
+        <li onclick="showTab('inventory')">Inventory</li>
+        <li onclick="showTab('linen')">Linen & Laundry</li>
+        <li onclick="showTab('schedule')">Duty Roster</li>
+        <li onclick="showTab('reports')">6-Mo Final Report</li>
+    </ul>
+</nav>
+
+<div class="main">
+    <section id="staff" class="section active">
+        <header><h1>Staff & Leave Management</h1><button class="btn btn-primary" onclick="openModal()">+ Register Staff</button></header>
+        <div id="staffGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px;"></div>
+    </section>
+
+    <section id="performance" class="section">
+        <header><h1>Performance Entry</h1></header>
+        <div class="card">
+            <label>Select Employee:</label>
+            <select id="evalStaffSelect" onchange="loadParams()" style="margin-bottom:15px;"></select>
+            <div id="scoreFields" style="display:none;">
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                    <div id="majorInputs"></div>
+                    <div id="behavInputs"></div>
+                </div>
+                <button class="btn btn-primary" style="width:100%; margin-top:20px;" onclick="saveScore()">Submit Weekly Score</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="inventory" class="section">
+        <header><h1>Inventory Control</h1><button class="btn btn-primary" onclick="editInv()">+ Add Item</button></header>
+        <div class="card">
+            <table><thead><tr><th>Item</th><th>Qty</th><th>Min Alert</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="inventoryBody"></tbody></table>
+        </div>
+    </section>
+
+    <section id="linen" class="section">
+        <header><h1>Linen & Laundry</h1><button class="btn btn-primary" onclick="editLinen()">+ New Batch</button></header>
+        <div class="card">
+            <table><thead><tr><th>Batch ID</th><th>Type</th><th>Qty</th><th>Stage</th><th>Quality</th><th>Action</th></tr></thead>
+            <tbody id="linenBody"></tbody></table>
+        </div>
+    </section>
+
+    <section id="schedule" class="section">
+        <header><h1>Duty Roster</h1></header>
+        <div class="card"><table><thead><tr><th>Name</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody id="scheduleBody"></tbody></table></div>
+    </section>
+
+    <section id="reports" class="section">
+        <header><h1>Institutional Performance Summary</h1><button class="btn btn-danger" onclick="window.print()">🖨️ Print Report</button></header>
+        <div class="card" style="overflow-x:auto;">
+            <table>
+                <thead><tr id="reportHeader"><th>Name</th><th>Role</th><th>Status</th><th>Avg%</th><th>Rating</th></tr></thead>
+                <tbody id="finalTableBody"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div id="staffModal" class="modal">
+    <div class="modal-content">
+        <h3>Staff Profile</h3>
+        <form id="staffForm">
+            <input type="hidden" id="editId">
+            <div class="f-row">
+                <div><label>Full Name</label><input type="text" id="s_name" required></div>
+                <div><label>Gender</label><select id="s_gender" onchange="filterLeaveOptions()"><option value="Male">Male</option><option value="Female">Female</option></select></div>
+            </div>
+            <div class="f-row">
+                <div><label>Profession</label><select id="s_prof"><option>BSc Nurse</option><option>Clinical Nurse</option><option>Non-Clinical Staff</option></select></div>
+                <div><label>Experience (Yrs)</label><input type="number" id="s_exp" required></div>
+            </div>
+            <div class="f-row">
+                <div><label>Status</label>
+                    <select id="s_status">
+                        <option value="Active">Active</option>
+                        <option value="Sick Leave">Sick Leave</option>
+                        <option value="Annual Leave">Annual Leave</option>
+                        <option value="Maternal Leave" id="opt_mat">Maternal Leave</option>
+                        <option value="Paternal Leave" id="opt_pat">Paternal Leave</option>
+                    </select>
+                </div>
+            </div>
+            <div class="f-row">
+                <div><label>Leave Start Date</label><input type="date" id="s_lstart"></div>
+                <div><label>Leave End Date</label><input type="date" id="s_lend"></div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:10px;">Save Profile</button>
+            <button type="button" class="btn" style="width:100%; margin-top:5px;" onclick="closeModal()">Cancel</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('medhub_v28')) || { staff: [], inventory: [], linen: [] };
+
+    const BScMajor = [{n:"Laundry Plan",w:11},{n:"Quality Control",w:10},{n:"Laundry Monitoring",w:7},{n:"Supply Control",w:7},{n:"Inventory Audit",w:6},{n:"Reporting",w:5},{n:"Condemnation",w:4},{n:"Staff Support",w:4},{n:"Safety/Hygiene",w:3},{n:"Lead Orders",w:3}];
+    const ClinMajor = [{n:"Needs Study",w:12},{n:"Quality Control",w:10},{n:"Infection Control",w:8},{n:"Unit Rounds",w:6},{n:"Asset Mgmt",w:6},{n:"HMIS Record",w:5},{n:"Tech Support",w:5},{n:"Condemnation",w:5},{n:"Case Team Link",w:3}];
+    const NonClinMajor = [{n:"Supply Prep",w:7},{n:"Wash/Clean",w:6},{n:"Chemical Use",w:5},{n:"Handling",w:5},{n:"Machine Care",w:6},{n:"Safety/PPE",w:6},{n:"Mending",w:5},{n:"Stock Transfer",w:5},{n:"Hygiene",w:3},{n:"Registry",w:3},{n:"Report",w:3},{n:"Innovation",w:3},{n:"Admin",w:3}];
+    const SharedBehav = [{n:"Anti-Corruption",w:10},{n:"Skill Upgrade",w:8},{n:"Customer Respect",w:6},{n:"Support Staff",w:6},{n:"Digital Tech",w:6},{n:"Feedback",w:4}];
+
+    function save() { localStorage.setItem('medhub_v28', JSON.stringify(db)); render(); }
+    function showTab(id) { document.querySelectorAll('.section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); render(); }
+
+    function filterLeaveOptions() {
+        const gender = document.getElementById('s_gender').value;
+        const mat = document.getElementById('opt_mat');
+        const pat = document.getElementById('opt_pat');
+        mat.style.display = (gender === 'Female') ? 'block' : 'none';
+        pat.style.display = (gender === 'Male') ? 'block' : 'none';
+        if(gender === 'Male' && document.getElementById('s_status').value === 'Maternal Leave') document.getElementById('s_status').value = 'Active';
+        if(gender === 'Female' && document.getElementById('s_status').value === 'Paternal Leave') document.getElementById('s_status').value = 'Active';
+    }
+
+    function openModal(id = null) {
+        document.getElementById('staffForm').reset(); document.getElementById('editId').value = id || "";
+        if(id) {
+            const s = db.staff.find(x => x.id == id);
+            document.getElementById('s_name').value = s.name; document.getElementById('s_gender').value = s.gender;
+            document.getElementById('s_prof').value = s.prof; document.getElementById('s_exp').value = s.exp;
+            document.getElementById('s_status').value = s.status; document.getElementById('s_lstart').value = s.lstart || "";
+            document.getElementById('s_lend').value = s.lend || "";
+        }
+        filterLeaveOptions();
+        document.getElementById('staffModal').style.display = 'block';
+    }
+    function closeModal() { document.getElementById('staffModal').style.display = 'none'; }
+
+    document.getElementById('staffForm').onsubmit = function(e) {
+        e.preventDefault();
+        const id = document.getElementById('editId').value;
+        const obj = {
+            id: id ? parseInt(id) : Date.now(),
+            name: document.getElementById('s_name').value, gender: document.getElementById('s_gender').value,
+            prof: document.getElementById('s_prof').value, exp: document.getElementById('s_exp').value,
+            status: document.getElementById('s_status').value, lstart: document.getElementById('s_lstart').value, lend: document.getElementById('s_lend').value,
+            scores: id ? db.staff.find(x=>x.id == id).scores : [], schedule: id ? db.staff.find(x=>x.id == id).schedule : Array(7).fill("Morning")
+        };
+        id ? (db.staff[db.staff.findIndex(x=>x.id==id)] = obj) : db.staff.push(obj);
+        save(); closeModal();
+    };
+
+    function loadParams() {
+        const id = document.getElementById('evalStaffSelect').value;
+        if(!id) { document.getElementById('scoreFields').style.display = 'none'; return; }
+        const s = db.staff.find(x => x.id == id);
+        document.getElementById('scoreFields').style.display = 'block';
+        let mList = s.prof === "BSc Nurse" ? BScMajor : s.prof === "Clinical Nurse" ? ClinMajor : NonClinMajor;
+        document.getElementById('majorInputs').innerHTML = `<h4 style="margin:5px 0">Performance (60%)</h4>` + mList.map(t => `<div><label style="font-size:0.65rem">${t.n}</label><input type="number" class="sc-m" max="${t.w}" value="${t.w}"></div>`).join('');
+        document.getElementById('behavInputs').innerHTML = `<h4 style="margin:5px 0">Behavioral (40%)</h4>` + SharedBehav.map(t => `<div><label style="font-size:0.65rem">${t.n}</label><input type="number" class="sc-b" max="${t.w}" value="${t.w}"></div>`).join('');
+    }
+
+    function saveScore() {
+        const id = document.getElementById('evalStaffSelect').value;
+        const s = db.staff.find(x => x.id == id);
+        let total = 0; document.querySelectorAll('.sc-m, .sc-b').forEach(i => total += (parseFloat(i.value) || 0));
+        s.scores.push(total); save(); alert("Week recorded.");
+    }
+
+    function editInv(idx = null) {
+        if(idx === null) { const name = prompt("Item Name:"); if(name) db.inventory.push({ name, qty: 0, min: 5 }); } 
+        else { 
+            const q = prompt("Edit Current Quantity:", db.inventory[idx].qty);
+            if(q !== null) db.inventory[idx].qty = parseInt(q) || 0;
+        }
+        save();
+    }
+    function updateMin(idx) {
+        const m = prompt("Set Minimum Alert Threshold:", db.inventory[idx].min);
+        if(m !== null) db.inventory[idx].min = parseInt(m) || 0;
+        save();
+    }
+
+    function editLinen(idx = null) {
+        if(idx === null) { const t = prompt("Linen Type:"); if(t) db.linen.push({ id: "L"+Date.now().toString().slice(-3), type: t, qty: 0, stage: "Received", quality: "Good" }); }
+        else { const q = prompt("Batch Quantity:", db.linen[idx].qty); if(q !== null) db.linen[idx].qty = parseInt(q) || 0; }
+        save();
+    }
+
+    function render() {
+        // Staff View
+        document.getElementById('staffGrid').innerHTML = db.staff.map(s => `
+            <div class="card">
+                <h3>${s.name} (${s.gender[0]})</h3>
+                <p><strong>${s.prof}</strong> | Exp: ${s.exp}y</p>
+                <p>Status: <span style="color:var(--primary)">${s.status}</span><br>
+                ${s.status !== 'Active' ? `<small>📅 ${s.lstart || '?'} to ${s.lend || '?'}</small>` : ''}</p>
+                <button class="btn btn-primary" onclick="openModal(${s.id})">Edit</button>
+                <button class="btn btn-danger" onclick="if(confirm('Delete staff?')) {db.staff=db.staff.filter(x=>x.id!=${s.id}); save();}">🗑️</button>
+            </div>`).join('');
+
+        // Inventory View
+        document.getElementById('inventoryBody').innerHTML = db.inventory.map((i, idx) => `
+            <tr><td>${i.name}</td><td>${i.qty}</td><td>${i.min} <button class="btn" style="padding:2px 5px" onclick="updateMin(${idx})">✎</button></td>
+            <td style="color:${i.qty < i.min ? 'red' : 'green'}"><strong>${i.qty < i.min ? 'LOW' : 'OK'}</strong></td>
+            <td><button class="btn btn-primary" onclick="editInv(${idx})">Qty</button> <button class="btn btn-danger" onclick="db.inventory.splice(${idx},1); save()">🗑️</button></td></tr>`).join('');
+
+        // Linen View
+        document.getElementById('linenBody').innerHTML = db.linen.map((l, idx) => `
+            <tr><td>${l.id}</td><td>${l.type}</td><td>${l.qty}</td>
+            <td><select onchange="db.linen[${idx}].stage=this.value; save()">${["Received","Wash","Iron","Store"].map(x=>`<option ${l.stage==x?'selected':''}>${x}</option>`).join('')}</select></td>
+            <td><select onchange="db.linen[${idx}].quality=this.value; save()">${["Good","Torn","Stain"].map(x=>`<option ${l.quality==x?'selected':''}>${x}</option>`).join('')}</select></td>
+            <td><button class="btn btn-primary" onclick="editLinen(${idx})">Qty</button> <button class="btn btn-danger" onclick="db.linen.splice(${idx},1); save()">🗑️</button></td></tr>`).join('');
+
+        // Schedule View
+        document.getElementById('scheduleBody').innerHTML = db.staff.map((s, idx) => `<tr><td>${s.name}</td>${s.schedule.map((sh, dIdx) => `<td><select onchange="db.staff[${idx}].schedule[${dIdx}]=this.value; save()"><option ${sh=='Morning'?'selected':''}>Morning</option><option ${sh=='Night'?'selected':''}>Night</option><option ${sh=='Off'?'selected':''}>Off</option></select></td>`).join('')}</tr>`).join('');
+
+        // Report View
+        let h = '<th>Name</th><th>Role</th><th>Status</th><th>Avg%</th><th>Rating</th>';
+        for(let i=1; i<=26; i++) h += `<th style="font-size:0.6rem">W${i}</th>`;
+        document.getElementById('reportHeader').innerHTML = h;
+
+        document.getElementById('finalTableBody').innerHTML = db.staff.map(s => {
+            const sum = s.scores.reduce((a,b)=>a+b,0);
+            const avg = s.scores.length ? (sum/s.scores.length).toFixed(1) : "0.0";
+            let r = "Invalid", c = "#95a5a6";
+            if(parseFloat(avg) > 0) {
+                if(avg < 70) { r = "Unsatisfactory"; c = "#e74c3c"; }
+                else if(avg < 85) { r = "Satisfactory"; c = "#f1c40f"; }
+                else { r = "Excellent"; c = "#2ecc71"; }
+            }
+            let wCells = ''; for(let i=0; i<26; i++) wCells += `<td style="font-size:0.7rem">${s.scores[i] !== undefined ? s.scores[i] : '-'}</td>`;
+            return `<tr><td>${s.name}</td><td>${s.prof}</td><td>${s.status}${s.status!=='Active' ? `<br><small>${s.lstart||''}~${s.lend||''}</small>` : ''}</td><td><strong>${avg}%</strong></td><td><span class="score-pill" style="background:${c}">${r}</span></td>${wCells}</tr>`;
+        }).join('');
+
+        document.getElementById('evalStaffSelect').innerHTML = `<option value="">Select Staff...</option>` + db.staff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    }
+    window.onload = render;
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
